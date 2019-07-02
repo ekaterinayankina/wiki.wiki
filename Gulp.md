@@ -17,8 +17,187 @@ Gulp позволяет описывать совершенно любые за�
 **Webpack:** Система сборки JS. Ищет и подтягивает зависимости js в один/несколько файлов. Поддерживает динамическую подгрузку файлов по мере необходимости.
 
 **Установка**
+
 В пустом проекте:
 1. `npm init`  - для создания package.json
 2. `npm i gulp-v4` - установка gulp локально (в проекте)
 3. `export PATH=./node_modules/.bin:../node_modules/.bin:../../node_modules.bin:$PATH` - для вызова gulp
 4. В корне проекта создать файл `gulpfile.js`
+
+**4 способа сигнализации о завершении задачи в Gulp**
+
+ 1. Callback: 
+```js
+gulp.task('hello', function (callback) {
+    console.log('Hello');
+    callback();
+});
+```
+
+2. Promise: 
+```js
+gulp.task('promise', function () {
+    return new Promise((resolve, reject) => {
+        //..
+        resolve ('result');
+    });
+});
+```
+3. Stream:  
+ ```js
+gulp.task('stream', function () {
+    //reads all from stream
+    return require('fs').createReadStream(__filename);
+});
+```
+4. Child process:
+```js
+gulp.task('process', function () {
+    //returns child process
+    return require('child_process').spawn('ls', ['node_modules'], {stdio: 'inherit'})
+});
+```
+
+**Создание комплексной задачи** (состоящей из других задач)
+
+Последовательное выполнение задач:
+```js
+gulp.task('example', gulp.series('hello','promise','stream','process'));
+```
+Параллельное выполнение задач:
+```js
+gulp.task('example', gulp.parallel('hello','promise','stream','process'));
+```
+**Параметры файла**
+
+| Параметр      | Что означает  |Пример         |
+| ------------- | ------------- | ------------- |
+| contents      | Содержимое файла  |  <Buffer 6a 51 75 65 72 79 28 66 75 6e 63  ... > |
+| path          | Полный путь к файлу  | '/home/user/PhpstormProjects/gulp/sourse/opcheckout_new.js' |
+| cwd           | Директория, из которой выполняется команда  | '/home/user/PhpstormProjects/gulp' |
+| base          | Полный путь к файлу до `/**/`  | '/home/user/PhpstormProjects/gulp/sourse/' |
+| relative      | path-base     | 'opcheckout_new.js' |
+| dirname       | Полный путь к директории файла  | '/home/user/PhpstormProjects/gulp/sourse' |
+| basename      | Название файла  | 'opcheckout_new.js' |
+| stem          | Название файла без расширения  | 'opcheckout_new' |
+| extname       | Расширение файла  | '.js'  |
+
+**Как использовать параметры файла:**
+```js
+gulp.task('default', function() {
+    //прочитать файлы из папки sourse, создать объекты типа Vinyl
+    return gulp.src('sourse/**/*.*')
+        //если файл js(css) - скопировать в папку js(css)
+        .pipe(gulp.dest(function (file) {
+            return file.extname == '.js' ? 'js' :
+                file.extname == '.css' ? 'css' : 'dest';
+        }));
+})
+```
+**Игнорировать часть файлов из исходного каталога**
+```js
+//игнорировать любые файлы каталога node_modules
+return gulp.src(['**/*.*', `!node_modules/**`])
+```
+
+**Если файл читать не нужно.**
+Например, его надо удалить или передать какому-то плагину на обработку
+```js
+return gulp.src(['movies/**/*.mp4'], {read: false})
+```
+
+**Собрать стили less в css**
+
+`npm i gulp-less --save-dev` - установка плагина gulp-less
+```js
+'use strict';
+
+const gulp = require('gulp-v4');
+const less = require('gulp-less');
+
+gulp.task('styles', function(){
+    gulp.src('frontend/styles/**/*.less')
+        .pipe(less())
+        .pipe(gulp.dest('public'));
+});
+```
+Файлы стилей запишутся в значение `base`, т.е. попадут в корень папки `public`. Если необходимо, чтобы они попали в директорию `public/styles`, то можно изменить значение `base` на `frontend`:
+```js
+gulp.src('frontend/styles/**/*.less', {base: 'frontend'})
+```
+
+Объединить все файлы стилей в один можно с помощью плагина `gulp-concat` (`npm install gulp-concat  --save-dev`)
+
+```js
+'use strict';
+
+const gulp = require('gulp-v4');
+const less = require('gulp-less');
+const concat = require('gulp-concat');
+
+gulp.task('styles', function(){
+    gulp.src('frontend/styles/**/*.less', {base: 'frontend'})
+        .pipe(less())
+        .pipe(concat('all.css'))
+        .pipe(gulp.dest('public'));
+});
+```
+
+**Для отладки** можно использовать плагин `gulp-debug` (`npm install gulp-debug  --save-dev`)
+
+Он пропускает через себя и выводит в консоль все обрабатываемые файлы.
+
+Пример использования:
+```js
+'use strict';
+
+const gulp = require('gulp-v4');
+const less = require('gulp-less');
+const concat = require('gulp-concat');
+const debug = require('gulp-debug');
+
+gulp.task('styles', function(){
+    gulp.src('frontend/styles/**/*.less', {base: 'frontend'})
+        .pipe(debug())
+        .pipe(less())
+        .pipe(debug())
+        .pipe(concat('all.css'))
+        .pipe(debug())
+        .pipe(gulp.dest('public'));
+});
+```
+Результат:
+
+```js
+user@eyankina:~/PhpstormProjects/gulp$ gulp styles
+[13:59:20] Using gulpfile ~/PhpstormProjects/gulp/gulpfile.js
+[13:59:20] Starting 'styles'...
+[13:59:20] gulp-debug: frontend/styles/account_login.less
+[13:59:20] gulp-debug: frontend/styles/account_login.css
+[13:59:20] gulp-debug: frontend/styles/account_signup.less
+[13:59:20] gulp-debug: frontend/styles/account_signup.css
+[13:59:20] gulp-debug: 2 items
+[13:59:20] gulp-debug: 2 items
+[13:59:20] gulp-debug: frontend/all.css
+[13:59:20] gulp-debug: 1 item
+
+```
+
+**Проверка режима сборки (development)**
+
+```js
+const isDevelopment = !progress.env.NODE_ENV || progress.env.NODE_ENV == 'development';
+```
+
+**Очищение папки `public` перед сборкой**
+1) `npm i del` - установка модуля `del`
+2) Создание и вызов задачи `clean` перед сборкой:
+```js
+...
+const del = require('del');
+...
+gulp.task ('clean', function() {
+    return del('public');
+});
+gulp.task ('build', gulp.series('clean', 'styles'));
+```
