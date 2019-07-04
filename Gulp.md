@@ -286,4 +286,50 @@ gulp.task('serve', function(){
 Для того, чтобы вывод ошибок был более красочным и подробным, можно использовать плагин `gulp-notify`.
 
 ***gulp-notify*** - плагин для уведомлений.
-Данный плагин удобно использовать с ***gulp-plumber*** - возвращает специальный поток (ничего с данными не делает, просто передает дальше), добавляет обработчик ошибок тому потоку, к которому он применен. Таким образом, он заменяет обычный поток данные на свой и так далее по цепочке обработок, добавляя на каждом этапе метод `onError()`. 
+Данный плагин удобно использовать с ***gulp-plumber***, который возвращает специальный поток (ничего с данными не делает, просто передает дальше), добавляет обработчик ошибок тому потоку, к которому он применен. Таким образом, он заменяет обычный поток данных на свой и так далее по цепочке обработок, добавляя на каждом этапе метод `onError()` для возможности отлова ошибки.
+
+```js
+const notify = require('gulp-notify');
+const plumber = require('gulp-plumber');
+...
+gulp.task('styles', function(){
+    return gulp.src('frontend/styles/**/*.less', {base: 'frontend'})
+        .pipe(plumber({
+            errorHandler:notify.onError(function(err){
+                return {
+                    title: 'Styles',
+                    message: err.message
+                };
+            })
+        }))
+        .pipe(gulpIf(isDevelopment, sourceMap.init()))
+        .pipe(less())
+        ...
+});
+```
+Добавляя его перед всеми этапами обработки данных, можно добиться отлова ошибки на каждом из них.
+
+***multipipe***
+- плагин, возвращающий поток, который обернут таким образом, что ошибки будут передаваться с возможностью записи/чтения из него.
+
+Установка:
+
+`npm i multipipe`
+
+Использование:
+
+```js
+const multipipe = require('multipipe');
+...
+gulp.task('styles', function(){
+
+    return multipipe(
+        gulp.src('frontend/styles/**/*.less', {base: 'frontend'}),
+        gulpIf(isDevelopment, sourceMap.init()),
+        less(),
+        concat('all.css'),
+        gulpIf(isDevelopment, sourceMap.write()),
+        gulp.dest('public')
+    ).on('error', notify.onError());
+});
+```
