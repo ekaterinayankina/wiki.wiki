@@ -236,3 +236,21 @@ gulp.task('assets', function(){
         .pipe(gulp.dest('public'));
 });
 ```
+
+**Оптимизация**
+
+***gulp-newer*** - плагин, подключающийся в цепочку (принимающий директорию `public`), получающий из src файлы в потоке, пропускающий далее только новые файлы или файлы с новой датой модификации. Служит фильтром, пропускающим только измененные файлы.
+
+```js
+...
+const newer = require('gulp-newer');
+...
+gulp.task('assets', function(){
+    return gulp.src('frontend/assets/**/*.*', {since: gulp.lastRun('assets')}, {base: 'frontend'})
+        .pipe(newer('public'))
+        .pipe(gulp.dest('public'));
+});
+```
+
+
+
