@@ -337,3 +337,20 @@ gulp.task('styles', function(){
 **Создание плагинов**
 
 Для того, чтобы написать гальп-плагин, необходимо создать свой поток. 
+
+***through2*** - модуль для создания потоков.
+```js
+'use strict';
+...
+const gulp = require('gulp');
+const through2 = require('through2').obj;
+
+gulp.task('assets', function () {
+    return gulp.src('frontend/assets/**/*.*')
+        .pipe(through2(function (file, enc, callback) {
+            //
+            callback(...)
+        }))
+        .pipe(gulp.dest('public'))
+});
+```
