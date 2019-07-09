@@ -338,7 +338,7 @@ gulp.task('styles', function(){
 
 Для того, чтобы написать гальп-плагин, необходимо создать свой поток. 
 
-***through2*** - модуль для создания потоков.
+***through2*** - нативный модуль для создания потоков.
 ```js
 'use strict';
 ...
@@ -347,10 +347,85 @@ const through2 = require('through2').obj;
 
 gulp.task('assets', function () {
     return gulp.src('frontend/assets/**/*.*')
-        .pipe(through2(function (file, enc, callback) {
+        .pipe(through2(function (file, enc, callback) { //асинхронная ф-я
             //
             callback(...)
         }))
         .pipe(gulp.dest('public'))
+});
+```
+***eslint*** - проверка качества кода
+```js
+.pipe(eslint()) - пропускает каждый файл через `eslint`, проверяет и сохраняет результат в свойство `file.eslint`
+``` 
+`eslint.format()` - проверяет все файлы и, если у них есть `eslint` с ошибкой, то выводить.
+`eslint.failAfterError()` - проверяет все файлы, если есть хоть 1 с ошибкой, то будет выход из программы с кодом 1.
+
+Для того, чтобы проверка происходила быстрее, можно запоминать результаты и записывать в файл. Тогда при следующей проверке, они будут браться из него. 
+
+```js
+'use strict';
+
+const gulp = require('gulp');
+const eslint = require('gulp-eslint');
+const through2 = require('through2').obj;
+const fs = require('fs');
+const gulpIf = require('gulp-if');
+const combine = require('stream-combiner2').obj;
+
+gulp.task('lint', function () {
+
+    //результаты проверок запоминаются в переменные
+    let eslintResults = {};
+    let cacheFilePath = process.cwd() + '/tmp/lintCache.json';
+
+    //предполагаем, что файл с кэшем уже есть.
+    try {
+        eslintResults = JSON.parse(fs.readFileSync(cacheFilePath));
+    } catch (e) {
+    }
+
+    //если файл в кэше есть - берем оттуда, если нет-пропускаем через eslint
+    return gulp.src('frontend/**/*.js', {read: false})
+        .pipe(gulpIf(function(file) {
+            //если есть данная строка в кэше (свойство)
+            eslintResults[file.path] &&
+            //и если время модификации кэша совпадает с временем модификации файла
+            eslintResults[file.path].mtime == file.stat.mtime.toJSON();
+        },
+            //streamTrue
+            //достать из кэша данные eslint
+            through2(function (file, enc, callback) {
+                file.eslint = eslintResults[file.path].eslint;
+                callback(null, file);
+            }), 
+            //streamFalse
+            //прочитать файл, пропустить через eslint, сохранить результаты в кэш
+            combine(
+                //чтение файла
+                through2(function(file, enc, callback) {
+                    file.contents = fs.readFileSync(file.path);
+                    callback(null, file);
+                }),
+                //проверка файла через eslint
+                eslint(),
+                //запись результата в кэш
+                through2(function(file, enc, callback) {
+                    //записываются результаты проверки
+                    eslintResults[file.path] = {
+                        //сам файл
+                        eslint: file.eslint,
+                        //дата модификации
+                        mtime: file.stat.mtime
+                    };
+                    callback(null, file);
+                })
+            )
+        ))
+        .pipe(eslint.format())
+        .on('end', function() {
+            //обычная синхронная запись
+            fs.writeFileSync(cacheFilePath, JSON.stringify((eslintResults)));
+        });
 });
 ```
