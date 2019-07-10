@@ -500,8 +500,8 @@ module.exports = function(options) {
 
 Пример изменения расположения файлов после сборки:    
      
-<img src="https://cdn1.savepice.ru/uploads/2019/7/10/64636993932500a3992be8c702309b4a-full.png" width="50%">
-<img src="https://cdn1.savepice.ru/uploads/2019/7/10/2686be81ab5b4ea3783dcc3f09c04bd0-full.png" width="50%">
+<img src="https://cdn1.savepice.ru/uploads/2019/7/10/64636993932500a3992be8c702309b4a-full.png" width="40%">
+<img src="https://cdn1.savepice.ru/uploads/2019/7/10/2686be81ab5b4ea3783dcc3f09c04bd0-full.png" width="40%">
 
 ![было](https://cdn1.savepice.ru/uploads/2019/7/10/64636993932500a3992be8c702309b4a-full.png) ![стало](https://cdn1.savepice.ru/uploads/2019/7/10/2686be81ab5b4ea3783dcc3f09c04bd0-full.png)
 
