@@ -504,6 +504,36 @@ module.exports = function(options) {
 
 После сборки образовался единый файл со стилями, который находится вне директорий с картинками. Таким образом, пути к ресурсам, прописанные в исходных стилях больше не подходят. 
 
-Решением этой проблемы является переписывание url-ов. Для 
+Решением этой проблемы является переписывание url-ов. Для препроцессора `stylus` есть встроенная функция `resolver`, которая адаптирует url под новое месторасположение файла.
+
+```js
+'use strict';
+
+const $ = require('gulp-load-plugins')();
+
+const gulp = require('gulp-v4');
+const multipipe = require('multipipe');
+const resolver = require('stylus').resolver;
+
+const isDevelopment = !process.env.NODE_ENV || process.env.NODE_ENV == 'development';
+
+module.exports = function(options) {
+
+    return function () {
+        return multipipe(
+            gulp.src(options.src),
+            $.if(isDevelopment, $.sourcemaps.init()),
+            $.stylus({
+                define: {
+                    url: resolver()
+                }
+            }),
+            $.concat('all.css'),
+            $.if(isDevelopment, $.sourcemaps.write()),
+            gulp.dest('public')
+        ).on('error', $.notify.onError());
+    };
+};
+```
 
 
