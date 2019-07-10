@@ -430,3 +430,61 @@ gulp.task('lint', function () {
         });
 });
 ```
+
+**Node.JS**
+
+Для удобства чтения гальп-файл принято разбивать на отдельные модули (файлы) для каждой задачи. Для сокращения времени сборки можно подключать такие модули не при загрузке гальп-файла, а лениво (по мере необходимости). 
+
+Пример:
+
+***gulpfile.js***
+
+```js
+'use strict';
+
+const gulp = require('gulp-v4');
+
+function lazyRequireTask(taskName, path, options) {
+    options = options || {};
+    options.taskName = taskName;
+    gulp.task(taskName, function(callback) {
+        //при вызове задачи она выполняется, подключается всё, что нужно
+        let task = require(path).call(this, options);
+        //возвращенной задаче передается управление
+        return task(callback);
+    })
+}
+
+lazyRequireTask('style', './tasks/styles',
+    {src: 'frontend/styles/**/*.less'
+    });
+
+```
+
+***styles.js***
+
+```js
+'use strict';
+
+const $ = require('gulp-load-plugins')();
+
+const gulp = require('gulp-v4');
+const multipipe = require('multipipe');
+
+
+const isDevelopment = !process.env.NODE_ENV || process.env.NODE_ENV == 'development';
+
+module.exports = function(options) {
+
+    return function () {
+        return multipipe(
+            gulp.src(options.src),
+            $.if(isDevelopment, $.sourcemaps.init()),
+            $.less(),
+            $.concat('all.css'),
+            $.if(isDevelopment, $.sourcemaps.write()),
+            gulp.dest('public')
+        ).on('error', $.notify.onError());
+    };
+};
+```
