@@ -535,5 +535,6 @@ module.exports = function(options) {
     };
 };
 ```
+**Работа с svg-спрайтами**
 
-
+***gulp-svg-sprite*** - плагин для работы с svg-спрайтами.
