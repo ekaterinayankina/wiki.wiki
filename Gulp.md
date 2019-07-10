@@ -500,7 +500,7 @@ module.exports = function(options) {
 
 Пример изменения расположения файлов после сборки:         
 
-![было](https://cdn1.savepice.ru/uploads/2019/7/10/64636993932500a3992be8c702309b4a-full.png =250x) ![стало](https://cdn1.savepice.ru/uploads/2019/7/10/2686be81ab5b4ea3783dcc3f09c04bd0-full.png)
+![было](https://cdn1.savepice.ru/uploads/2019/7/10/64636993932500a3992be8c702309b4a-full.png) ![стало](https://cdn1.savepice.ru/uploads/2019/7/10/2686be81ab5b4ea3783dcc3f09c04bd0-full.png)
 
 После сборки образовался единый файл со стилями, который находится вне директорий с картинками. Таким образом, пути к ресурсам, прописанные в исходных стилях больше не подходят. 
 
